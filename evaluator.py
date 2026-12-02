@@ -47,10 +47,36 @@ def evaluate_queries(original_topic: str, queries: list[str]) -> EvaluationResul
     chain = prompt | with_schema(llm, EvaluationResult)
     return chain.invoke({"topic": original_topic, "queries": str(queries)})
 
-def evaluate_critique(topic: str, summary: str) -> EvaluationResult:
+SOURCES_LIMIT = 40000  # characters of numbered sources given to the writer and the editor
+
+
+def number_sources(search_results: str) -> str:
+    """Number each article in collect_node's output ([1], [2], ...) so claims can cite them."""
+    if not search_results or search_results.strip() == "No results found.":
+        return "(no sources were found)"
+    blocks = [b.strip() for b in search_results.split("\n---\n") if b.strip()]
+    return "\n\n".join(f"[{i}] {b}" for i, b in enumerate(blocks, 1))[:SOURCES_LIMIT]
+
+
+def evaluate_critique(topic: str, summary: str, time_period: str = "", search_results: str = "") -> EvaluationResult:
+    """Editor check. Grades the brief against the sources it was written from.
+
+    Before the evaluation (eval/), this check saw only the topic and the summary, so it could not
+    catch claims missing from the sources. It also rejected honest "no coverage" reports.
+    """
     prompt = ChatPromptTemplate.from_messages([
-        ("system", "You are a senior editor. Critique the following news summary. Is it comprehensive, neutral, and relevant to the topic? If it says 'No results found', mark as invalid. Return feedback for improvement."),
-        ("user", "Topic: {topic}\nSummary: {summary}")
+        ("system",
+         "You are a senior editor checking a news coverage brief for a PR specialist against the numbered "
+         "sources it was written from. Mark it valid only if ALL of these hold:\n"
+         "1. Every specific claim (names, numbers, events, quotes) is stated in the sources and cited with [n].\n"
+         "2. Events presented as news fall inside the period; anything older is labelled as background.\n"
+         "3. It covers the main stories in the sources.\n"
+         "4. The tone is neutral and factual.\n"
+         "If the sources contain little or no coverage of the topic, a brief that says so plainly and invents "
+         "nothing is VALID. When invalid, the feedback must be specific: list each unsupported claim, each "
+         "out-of-period item and each missing story, so the writer can fix them."),
+        ("user", "Topic: {topic}\nPeriod: {time_period}\n\nSOURCES:\n{sources}\n\nBRIEF:\n{summary}"),
     ])
     chain = prompt | with_schema(llm, EvaluationResult)
-    return chain.invoke({"topic": topic, "summary": summary})
+    return chain.invoke({"topic": topic, "time_period": time_period or "not specified",
+                         "sources": number_sources(search_results), "summary": summary})

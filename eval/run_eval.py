@@ -182,7 +182,8 @@ def load_done(path: Path) -> dict:
 
 def is_rate_limit(error: Exception) -> bool:
     text = str(error).lower()
-    return "429" in text or "rate limit" in text or "rate-limit" in text
+    # 429 = rate limited; 502/503 = a busy free model. Both usually clear within a minute.
+    return any(code in text for code in ("429", "502", "503")) or "rate limit" in text or "temporarily" in text
 
 
 def main() -> None:
