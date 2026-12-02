@@ -50,6 +50,8 @@ def get_llm(temperature: float = 0.7, model: str | None = None) -> ChatOpenAI:
         base_url=OPENROUTER_BASE_URL,
         api_key=api_key,
         default_headers=default_headers or None,
+        # Free models often return 429/503 for a few seconds; retry with backoff before giving up.
+        max_retries=4,
     )
 
 

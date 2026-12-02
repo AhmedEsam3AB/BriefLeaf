@@ -19,7 +19,7 @@ from datetime import datetime
 import operator
 
 # Import evaluators
-from evaluator import evaluate_topic, evaluate_time_period, evaluate_queries, evaluate_critique
+from evaluator import evaluate_topic, evaluate_time_period, evaluate_queries, evaluate_critique, number_sources
 
 # State Definition
 class AgentState(TypedDict):
@@ -170,20 +170,34 @@ def create_node(state: AgentState):
     CREATE: Synthesizes the report from the search results.
     """
     print("\n--- Step: CREATE (Drafting Report) ---")
-    results = state["search_results"]
     topic = state["topic"]
-    
-    prompt = ChatPromptTemplate.from_messages([
-        ("system", "You are a professional news analyst. Create an executive summary of the following search results."),
-        ("user", f"Topic: {topic}\n\nSearch Results:\n{results}")
+    time_period = state.get("time_period", "")
+    feedback = state.get("critique_feedback", "")
+
+    # The evaluation (eval/) found reports adding facts from the model's own memory, presenting old
+    # events as news, and citing nothing. So: sources only, cite every claim, respect the period.
+    system = (
+        "You are a news analyst writing a coverage brief for a PR specialist.\n"
+        "- Use only facts stated in the numbered sources. Add no background, company profile, figures or "
+        "names from your own knowledge.\n"
+        "- Cite the source numbers after every factual sentence or bullet, like [2] or [1][4].\n"
+        f"- Report as news only events inside the period ({time_period}). Label anything older as "
+        "background, and cite it.\n"
+        "- Neutral, factual tone. Key developments first, then other coverage. No recommendations.\n"
+        "- If the sources hold little or no coverage of the topic, say so plainly in a sentence or two and "
+        "stop. Do not fill the gap.\n"
+        "- End with a 'Sources' list: [n] title - URL, for the sources you cited."
+    )
+    if feedback:
+        # The editor's feedback used to reach only the researcher, never the writer.
+        system += f"\n\nAn editor rejected the previous draft. Fix every point in this version:\n{feedback}"
+    # Messages are built directly (not as a prompt template), so braces in article text can't break it.
+    response = llm.invoke([
+        SystemMessage(content=system),
+        HumanMessage(content=f"Topic: {topic}\nPeriod: {time_period}\n\nSOURCES:\n"
+                             f"{number_sources(state['search_results'])}"),
     ])
-    chain = prompt | llm
-    res = chain.invoke({})
-    summary = res.content
-    
-    # Print primarily for user visibility, though 'present' isn't explicitly in the user's requested list,
-    # usually 'create' produces the artifact.
-    # We will print it at the end if valid.
+    summary = response.content if isinstance(response.content, str) else str(response.content)
     return {"summary": summary}
 
 def search_critique_node(state: AgentState):
@@ -197,7 +211,7 @@ def search_critique_node(state: AgentState):
     loop_count = state.get("loop_count", 0)
     
     # 1. Evaluate
-    critique = evaluate_critique(topic, summary)
+    critique = evaluate_critique(topic, summary, state.get("time_period", ""), state.get("search_results", ""))
     
     if critique.is_valid:
         print("[*] Critique Passed: Report is satisfactory.")
@@ -288,7 +302,8 @@ def research_brief_node(state: AgentState):
         print(f"[*] Passing critique feedback to the agent: {feedback}")
         messages = [HumanMessage(content=(
             f"An editor rejected the summary built from your research: {feedback}\n"
-            "Research further to fix this, then stop."
+            "Research further if the problem is missing coverage. If it is about how the brief was written, "
+            "you can stop without searching: the writer gets the same feedback."
         ))]
     else:
         current_date = datetime.now().strftime("%Y-%m-%d")
@@ -316,12 +331,16 @@ def research_agent_node(state: AgentState):
     try:
         response = (wrap_up_llm if at_limit else research_llm).invoke(state["messages"])
     except Exception as e:
-        # Many OpenRouter models reject requests that include tools.
-        raise RuntimeError(
-            f"Agent mode needs a model that supports tool calling. "
-            f"The call to {getattr(llm, 'model_name', 'the model')} failed: {e}\n"
-            "Set OPENROUTER_MODEL to a model with tool support, or run with --baseline."
-        ) from e
+        model = getattr(llm, "model_name", "the model")
+        text = str(e).lower()
+        if "tool" in text and ("support" in text or "endpoint" in text):
+            # Many OpenRouter models reject requests that include tools.
+            raise RuntimeError(
+                f"Agent mode needs a model that supports tool calling. The call to {model} failed: {e}\n"
+                "Set OPENROUTER_MODEL to a model with tool support, or run with --baseline."
+            ) from e
+        # Anything else (e.g. a 503 from a busy free model) is not a tool-support problem.
+        raise RuntimeError(f"The call to {model} failed: {e}") from e
 
     if response.tool_calls:
         for call in response.tool_calls:
