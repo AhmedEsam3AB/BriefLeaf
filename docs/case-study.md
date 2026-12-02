@@ -107,6 +107,43 @@ flowchart LR
     class T code
 ```
 
+## Evaluation: what failed and what changed
+
+The fixed test set has 10 cases with fixed past date windows: 7 companies, the EU AI Act, a one-day window for Apple, and a made-up company that should get "no coverage found". Each case ran once with the editor check and once without. A separate judge model (ERNIE 5.5 Flash) graded every report blind; it never saw which mode produced it. A report passes only if it's on topic, grounded in its sources, inside the window, covers the main stories, and neutral. The method is in [`eval/README.md`](../eval/README.md).
+
+| Run | With editor check | Without | Avg URLs cited | Avg time with / without check |
+| --- | --- | --- | --- | --- |
+| Before fixes (`eval/results/2026-11-25`) | 2/10 | 0/10 | 0 | 138 s / 88 s |
+| After fixes (`eval/results/2026-12-02`) | 4/10 | 4/10 | ~7 | 248 s / 76 s |
+
+**What failed (before):**
+- **Facts from outside the sources.** 15 of 20 reports added company profiles, figures and executives' names from the model's own memory.
+  - Cause: the summary prompt never said "sources only".
+  - Why the editor check missed it: the check never saw the sources.
+- **Old news presented as current.** 6 reports did this. The summary step was never told the date window.
+- **No citations.** No report cited a single source.
+- **Honest answers rejected.** The editor check rejected the honest "no coverage" answer for the made-up company twice, under a rule that marks "No results found" as invalid. That forced 17 searches and 6 minutes, and the writer padded the report with unrelated recalls.
+- **Misleading crashes.** 3 runs crashed on a busy free model (503). The error message wrongly blamed missing tool support.
+
+**What changed (commit `3ff13cb`):**
+- **Summary step:**
+  - uses only the numbered sources and cites `[n]` after every claim
+  - reports only events inside the window, labelling anything older as background
+  - says plainly when there's no coverage
+  - ends with a Sources list
+- **Editor check:** now sees the sources and the window, and accepts an honest "no coverage" report. Its feedback now reaches the writer as well as the researcher.
+- **Errors:** model calls retry 429/503 errors, and only real tool-support errors are reported as such.
+
+**What the after-fix run shows:**
+- **Better overall.** Pass rates doubled with the check and went from 0 to 4 without it. Citations went from none to about 7 per report.
+- **The editor check no longer adds measurable value.** Both modes pass 4/10. It costs over 3× the time, mainly on cases where it asked for rewrites (Tesla 569 s, EU AI Act 665 s).
+- **Grounding is still the one failure left.** Every remaining failure is "grounded", now mostly at a smaller scale:
+  - background financials with no source (Ryanair, Apple)
+  - citations pointing at the wrong source number, or at numbers that don't exist
+- **The new check can still backfire.** With the check, the made-up company now fails on mis-cited sources. Without it, the report passes.
+
+**Limits:** one run per case per mode, so a difference of 1–2 passes is within noise. The judge is an LLM, and its reasons are saved in `runs.jsonl` for checking by hand. Both the agent and the judge are free models.
+
 ## Open questions
 
 1. **Has it run end to end?** The agent was tested with a fake model and a fake Tavily, not with real ones. A real run is needed before any results go in this case study.
