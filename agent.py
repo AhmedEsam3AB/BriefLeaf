@@ -1,5 +1,11 @@
-import os
-import sys
+"""The News Research Agent: LangGraph graphs, nodes and tools.
+
+- build_agent_graph():    the research agent (default; used by the web app and the CLI)
+- build_followup_graph(): the same agent answering follow-up questions
+- build_workflow_graph(): the original fixed workflow, kept as a baseline (--baseline)
+
+Run from the terminal with `python agent.py`, or use the web app: `streamlit run app.py`.
+"""
 import argparse
 from dotenv import load_dotenv
 
@@ -10,13 +16,11 @@ from langgraph.graph import StateGraph, END
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
 from llm import get_llm, with_schema
-from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.messages import SystemMessage, HumanMessage, ToolMessage
 from langchain_core.tools import tool
 from tavily import TavilyClient
 
 from datetime import datetime
-import operator
 
 # Import evaluators
 from evaluator import evaluate_topic, evaluate_time_period, evaluate_queries, evaluate_critique, number_sources
@@ -75,7 +79,6 @@ def plan_node(state: AgentState):
             topic = "" # Reset to ask again
             
     # 2. Get/Validate Time
-    current_date = datetime.now().strftime("%Y-%m-%d")
     current_month = datetime.now().strftime("%B %Y")
     
     while True:

@@ -107,6 +107,11 @@ ICONS = {
 WARNING_KINDS = {"critique_fail", "critique_final", "limit", "retry"}
 
 
+def safe_md(text) -> str:
+    """Model text for st.markdown. Escapes $ so prices like $449 aren't rendered as LaTeX maths."""
+    return (text or "").replace("$", "\\$")
+
+
 def text_of(message) -> str:
     content = message.content
     if isinstance(content, str):
@@ -209,7 +214,7 @@ def render_event(event: dict) -> None:
     color = "red" if kind == "error" else "orange" if kind in WARNING_KINDS else "green"
     st.markdown(f":{color}[{ICONS.get(kind, ':material/circle:')}] **{event['title']}**")
     if event.get("body"):
-        st.markdown(event["body"])
+        st.markdown(safe_md(event["body"]))
     if event.get("items"):
         st.markdown("\n".join(
             f"- [{i['title']}]({i['url']})" + (f" · {i['published'][:10]}" if i.get("published") not in (None, "", "unknown") else "")
@@ -217,7 +222,7 @@ def render_event(event: dict) -> None:
         ))
     if event.get("detail"):
         with st.container(height=160, border=True):  # scrollable; expanders can't nest here
-            st.markdown(event["detail"])
+            st.markdown(safe_md(event["detail"]))
 
 
 class LiveView:
@@ -394,7 +399,7 @@ def run_research(topic: dict) -> None:
 
 def run_followup(chat: dict, question: str) -> None:
     with st.chat_message("user", avatar=USER_AVATAR):
-        st.markdown(question)
+        st.markdown(safe_md(question))
 
     if chat.get("agent_messages"):
         history = messages_from_dict(chat["agent_messages"])
@@ -423,7 +428,7 @@ def run_followup(chat: dict, question: str) -> None:
             error = str(e)
             view.add({"node": None, "kind": "error", "title": "The agent stopped with an error", "body": error})
             status.update(label="Failed", state="error")
-        st.markdown(answer or f"Sorry, that failed: {error}")
+        st.markdown(safe_md(answer or f"Sorry, that failed: {error}"))
 
     chat["followups"].append({"role": "user", "content": question})
     chat["followups"].append({"role": "assistant", "content": answer or f"Sorry, that failed: {error}",
@@ -496,7 +501,7 @@ def show_chat(chat: dict) -> None:
             if chat.get("critique_passed") is False:
                 st.warning("The editor check still wasn't satisfied after 2 retries, so this is a "
                            f"best-effort draft. Its last feedback: {chat.get('critique_feedback') or 'none given'}")
-            st.markdown(chat.get("summary") or "_No report was produced._")
+            st.markdown(safe_md(chat.get("summary")) or "_No report was produced._")
 
     for message in chat.get("followups", []):
         avatar = MARK_PNG if message["role"] == "assistant" else USER_AVATAR
@@ -505,7 +510,7 @@ def show_chat(chat: dict) -> None:
                 with st.expander(f"How the agent answered ({len(message['trace'])} steps)"):
                     for event in message["trace"]:
                         render_event(event)
-            st.markdown(message["content"])
+            st.markdown(safe_md(message["content"]))
 
     if chat.get("status") == "done":
         question = st.chat_input("Ask a follow-up question…")
