@@ -9,8 +9,8 @@
 
 <p align="center">
   <a href="docs/case-study.md"><b>📄 Read the case study</b></a>
+  <a href="[https://briefleaf.streamlit.app/"><b>📄 Read the case study</b></a>
 </p>
-
 ![Briefleaf report](docs/images/report.jpg)
 
 ## What it does
