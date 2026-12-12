@@ -151,7 +151,7 @@ def main():
         "A brief built only from real sources, every claim cited",
         "Follow-up questions answered from the coverage, with new searches when needed",
         "Talking points ready for the spokesperson",
-    ], "Python · LangGraph · OpenRouter · Tavily · Streamlit   |   github.com/AhmedEsam3AB/News-Research-Agent"), 8)
+    ], "Python · LangGraph · OpenRouter · Tavily · Streamlit   |   github.com/AhmedEsam3AB/BriefLeaf"), 8)
 
     dest = REPO / "docs" / "demo"
     dest.mkdir(parents=True, exist_ok=True)
