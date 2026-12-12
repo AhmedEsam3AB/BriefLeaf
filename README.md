@@ -8,10 +8,10 @@
 </p>
 
 <p align="center">
-  <a href="https://briefleaf.streamlit.app/"><b>🌐 Live Demo</b></a> &nbsp;·&nbsp; <a href="docs/demo/README.md"><b>▶️ Watch the 2-minute demo</b></a> &nbsp;·&nbsp; <a href="docs/case-study.md"><b>📄 Read the case study</b></a>
+  <a href="https://briefleaf.streamlit.app/"><b>🌐 Live Demo</b></a> &nbsp;·&nbsp; <a href="https://youtu.be/iLPhCFclaRM"><b>▶️ Watch the 2-minute demo</b></a> &nbsp;·&nbsp; <a href="docs/case-study.md"><b>📄 Read the case study</b></a>
 </p>
 
-[![Briefleaf demo: a real run on this week's Ryanair data breach](docs/demo/briefleaf-demo-preview.gif)](docs/demo/README.md)
+[![Briefleaf demo: a real run on this week's Ryanair data breach](docs/demo/briefleaf-demo-preview.gif)](https://youtu.be/iLPhCFclaRM)
 
 ## What it does
 
@@ -96,7 +96,7 @@ This runs the 10 test cases with and without the editor check, grades each repor
 | [`llm.py`](llm.py) | OpenRouter client, and structured output that works even on models without native support |
 | [`storage.py`](storage.py) | Saves topics and chats as JSON in `data/` |
 | [`eval/`](eval) | Test set, test runner, results |
-| [`docs/`](docs) | Case study, screenshots, and the [demo video with talk track](docs/demo/README.md) |
+| [`docs/`](docs) | Case study, screenshots, and the [demo talk track](docs/demo/README.md) ([video on YouTube](https://youtu.be/iLPhCFclaRM)) |
 | [`tools/demo/`](tools/demo) | Scripts that record and caption the demo video |
 | [`assets/`](assets), [`.streamlit/`](.streamlit) | Logo and theme |
 

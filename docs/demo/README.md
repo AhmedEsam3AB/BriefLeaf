@@ -1,8 +1,8 @@
 # Briefleaf demo
 
-▶️ **[Watch the demo video (2 min 21 s)](briefleaf-demo.mp4)**
+▶️ **[Watch the demo on YouTube (2 min 21 s)](https://youtu.be/iLPhCFclaRM)** · or [download the MP4](briefleaf-demo.mp4)
 
-[![Demo preview](briefleaf-demo-preview.gif)](briefleaf-demo.mp4)
+[![Demo preview](briefleaf-demo-preview.gif)](https://youtu.be/iLPhCFclaRM)
 
 A real, unedited run, recorded on 12 December 2026: live news, the free default model, and nothing scripted except the clicks. While the agent works, the video plays at 3–4× speed, shown by a badge in the corner.
 
