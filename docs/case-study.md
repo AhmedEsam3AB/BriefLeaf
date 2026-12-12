@@ -27,6 +27,8 @@ Doing it by hand is slow and error-prone:
 
 ## 2. The product
 
+▶️ **[Watch the 2-minute demo](demo/README.md)**: a real run on this week's Ryanair data breach, with a talk track for presenting.
+
 | 1. Save the topics you track | 2. Watch the agent research | 3. Read the brief, ask follow-ups |
 | --- | --- | --- |
 | ![Topics screen](images/topics.jpg) | ![Live run](images/live-run.jpg) | ![Report](images/report.jpg) |
